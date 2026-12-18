@@ -189,60 +189,40 @@
     }
 
   
-         // ⚙️ 6. ฟังก์ชันสกัด SKU และ Serial Number (ฉบับปรับปรุงใหม่ ปลอดภัยและแม่นยำขึ้น)
+             // ⚙️ 6. ฟังก์ชันสกัด SKU และ Serial Number (ดึงกลุ่มตัวเลขโดยตรง)
     function processRawText() {
-      const rawText = document.getElementById('output').value.trim();
-      if (!rawText) {
-        document.getElementById('sku-field').value = "";
-        document.getElementById('serial-field').value = "";
+      const rawText = document.getElementById('output').value;
+      const skuField = document.getElementById('sku-field');
+      const serialField = document.getElementById('serial-field');
+
+      if (!rawText.trim()) {
+        skuField.value = "";
+        serialField.value = "";
         return;
       }
 
-      // แยกข้อความด้วยขึ้นบรรทัดใหม่ทุกรูปแบบ (\n หรือ \r\n หรือ \r)
-      const lines = rawText.split(/\r?\n/).map(line => line.trim()).filter(line => line.length > 0);
-      
+      // ดึงชุดตัวเลขทั้งหมดที่มีความยาวตั้งแต่ 10 หลักขึ้นไป
+      const numbers = rawText.match(/\d{10,}/g) || [];
       let sku = "";
       let serial = "";
 
-      // ค้นหา SKU: ค้นหาบรรทัดที่เป็นตัวเลขล้วน (อาจมี ? ต่อท้าย) และมีความยาว 10-15 หลัก
-      for (let line of lines) {
-        let cleanLine = line.replace('?', '').trim();
-        if (/^\d{10,15}$/.test(cleanLine)) {
-          sku = cleanLine;
-          break;
-        }
-      }
+      if (numbers.length >= 2) {
+        // ตัวเลขชุดที่สั้นกว่าคือ SKU (เช่น 990112103675)
+        // ตัวเลขชุดที่ยาวกว่าคือ SKU + Serial + 01
+        const sorted = [...numbers].sort((a, b) => a.length - b.length);
+        sku = sorted[0];
+        const fullCode = sorted[sorted.length - 1];
 
-      // ค้นหา Serial: ค้นหาบรรทัดที่ยาวที่สุดและขึ้นต้นด้วย SKU
-      if (sku) {
-        for (let line of lines) {
-          let cleanLine = line.trim();
-          if (cleanLine.startsWith(sku) && cleanLine.length > sku.length) {
-            // 1. ตัด SKU ด้านหน้าออก
-            let remaining = cleanLine.substring(sku.length);
-            // 2. ตัดตัวเลข 2 ตัวท้ายสุดออกเสมอ
-            if (remaining.length > 2) {
-              serial = remaining.slice(0, -2);
-            } else {
-              serial = remaining;
-            }
-            break;
-          }
-        }
-      } else if (lines.length >= 2) {
-        // กรณีสำรอง: หากตรวจหาตามแพตเทิร์นไม่เจอ ให้ใช้วิธีอิงตามบรรทัดเดิมแบบตัดปัญหาช่องว่าง
-        sku = lines[1].replace('?', '').trim();
-        let line3 = lines[2] ? lines[2].trim() : "";
-        if (line3.startsWith(sku)) {
-          let remaining = line3.substring(sku.length);
+        if (fullCode.startsWith(sku)) {
+          let remaining = fullCode.substring(sku.length);
           serial = remaining.length > 2 ? remaining.slice(0, -2) : remaining;
         }
       }
 
-      // แสดงผลบนหน้าจอ
-      document.getElementById('sku-field').value = sku;
-      document.getElementById('serial-field').value = serial;
+      skuField.value = sku;
+      serialField.value = serial;
     }
+
 
 
     // 7. คัดลอกข้อความทั้งหมด
